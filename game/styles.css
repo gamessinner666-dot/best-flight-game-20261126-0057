@@ -1,0 +1,427 @@
+/* Valvik Airmail — Nordic Maritime Aviation Instrument UI */
+
+:root {
+  --panel-bg: rgba(14, 21, 28, 0.84);
+  --panel-border: rgba(214, 194, 152, 0.28);
+  --amber: #f2b45a;
+  --amber-bright: #ffd083;
+  --spruce: #4ea889;
+  --crimson: #e85d4a;
+  --ivory: #f1ece1;
+  --muted: #98a9b8;
+  --mono: 'Cascadia Mono', 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+  --sans: 'Bahnschrift', 'DIN Alternate', 'Segoe UI', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d1620;
+  color: var(--ivory);
+  font-family: var(--sans);
+}
+
+#viewport-root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#scene-canvas,
+#hud-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#hud-canvas {
+  pointer-events: none;
+}
+
+/* Top-right minimal flight controls */
+.hud-bar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  gap: 5px;
+  z-index: 10;
+}
+
+.hud-bar.hidden {
+  display: none;
+}
+
+.hud-chip {
+  appearance: none;
+  border: 1px solid rgba(220, 206, 175, 0.3);
+  background: rgba(13, 20, 27, 0.76);
+  color: var(--ivory);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 5px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.hud-chip:hover {
+  border-color: var(--amber);
+  background: rgba(24, 34, 45, 0.9);
+}
+
+.hud-chip.accent {
+  border-color: rgba(242, 180, 90, 0.55);
+  color: var(--amber-bright);
+}
+
+/* Sortie Debrief & Mission Dispatch Overlay */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 24px;
+  pointer-events: auto;
+  background: linear-gradient(90deg, rgba(8, 13, 19, 0.34) 0%, rgba(8, 13, 19, 0.0) 34%, rgba(8, 13, 19, 0.0) 66%, rgba(8, 13, 19, 0.34) 100%);
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay-column {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-top: 2px solid var(--amber);
+  border-radius: 5px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(10px);
+  padding: 16px 18px;
+}
+
+.left-panel {
+  width: 382px;
+}
+
+.right-panel {
+  width: 376px;
+}
+
+.panel-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--amber);
+  margin-bottom: 8px;
+}
+
+.debrief-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.debrief-header h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  color: var(--ivory);
+}
+
+.debrief-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.rank-badge {
+  width: 58px;
+  height: 58px;
+  border: 2px solid var(--amber);
+  border-radius: 5px;
+  background: radial-gradient(circle at 30% 25%, rgba(242, 180, 90, 0.25), rgba(20, 28, 36, 0.9));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--amber-bright);
+  flex-shrink: 0;
+}
+
+.rank-badge.incident {
+  border-color: var(--crimson);
+  color: var(--crimson);
+  background: radial-gradient(circle at 30% 25%, rgba(232, 93, 74, 0.26), rgba(24, 16, 18, 0.9));
+}
+
+.verdict-banner {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 8px 11px;
+  border-radius: 3px;
+  background: rgba(78, 168, 137, 0.16);
+  border: 1px solid rgba(78, 168, 137, 0.55);
+  color: #8ee5c4;
+  margin-bottom: 12px;
+}
+
+.verdict-banner.incident {
+  background: rgba(232, 93, 74, 0.18);
+  border-color: rgba(232, 93, 74, 0.6);
+  color: #ff9f90;
+}
+
+.metrics-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.metric-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.metric-row span {
+  color: var(--muted);
+}
+
+.metric-row strong {
+  color: var(--ivory);
+  font-size: 13px;
+}
+
+.score-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(8, 13, 19, 0.58);
+  border: 1px solid rgba(242, 180, 90, 0.22);
+  border-radius: 4px;
+  margin-bottom: 13px;
+}
+
+.score-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--amber);
+  letter-spacing: 0.1em;
+}
+
+.score-note {
+  font-size: 12px;
+  color: #cdd7e0;
+  margin-top: 2px;
+  line-height: 1.28;
+}
+
+.score-value {
+  font-family: var(--mono);
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--amber-bright);
+  flex-shrink: 0;
+}
+
+.hangar-block {
+  margin-bottom: 14px;
+}
+
+.airframe-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.airframe-card {
+  border: 1px solid rgba(214, 194, 152, 0.22);
+  background: rgba(18, 28, 37, 0.72);
+  border-radius: 4px;
+  padding: 7px 8px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ivory);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.airframe-card:hover {
+  border-color: rgba(242, 180, 90, 0.6);
+}
+
+.airframe-card.selected {
+  border-color: var(--amber);
+  background: rgba(242, 180, 90, 0.15);
+}
+
+.airframe-code {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--amber-bright);
+}
+
+.airframe-role {
+  font-size: 10px;
+  color: #c2cfd9;
+  margin-top: 2px;
+  line-height: 1.22;
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 8px;
+}
+
+.btn-primary,
+.btn-secondary {
+  appearance: none;
+  border-radius: 4px;
+  padding: 11px 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #f4ba62, #d88f31);
+  border: 1px solid #ffd593;
+  color: #131a21;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.07);
+}
+
+.btn-secondary {
+  background: rgba(22, 33, 44, 0.88);
+  border: 1px solid rgba(214, 194, 152, 0.34);
+  color: var(--ivory);
+}
+
+.btn-secondary:hover {
+  border-color: var(--amber);
+}
+
+/* Mission list */
+.mission-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.mission-item {
+  border: 1px solid rgba(214, 194, 152, 0.18);
+  background: rgba(16, 25, 34, 0.72);
+  border-radius: 4px;
+  padding: 9px 11px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.mission-item:hover {
+  border-color: rgba(242, 180, 90, 0.55);
+}
+
+.mission-item.active {
+  border-color: var(--amber);
+  background: rgba(242, 180, 90, 0.14);
+}
+
+.mission-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.mission-name {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ivory);
+}
+
+.mission-tag {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: rgba(242, 180, 90, 0.16);
+  color: var(--amber-bright);
+  border: 1px solid rgba(242, 180, 90, 0.36);
+}
+
+.mission-desc {
+  font-size: 11px;
+  color: #b9c8d5;
+  margin-top: 3px;
+  line-height: 1.25;
+}
+
+.mission-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+.mission-best {
+  color: #8ee5c4;
+  font-weight: 700;
+}
+
+.controls-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.controls-legend b {
+  color: var(--amber-bright);
+}
