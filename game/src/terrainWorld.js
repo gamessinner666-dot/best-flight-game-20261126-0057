@@ -699,34 +699,49 @@ export function buildAirfieldsAndLandmarks(scene) {
       ramp.receiveShadow = true;
       scene.add(ramp);
 
-      // Nordic Timber & Glass Control Tower
+      // Bright Articulated Nordic Control Tower (taller shaft, glowing panoramic cyan cab, catwalk & radar spire!)
       const towerGroup = new THREE.Group();
       towerGroup.position.set(rwy.x + 52, rwy.y, rwy.z - 68);
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 7.6, 18, 10), whiteMat);
-      base.position.y = 9;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(6.0, 8.2, 23, 12), whiteMat);
+      base.position.y = 11.5;
       base.castShadow = true;
       base.receiveShadow = true;
       towerGroup.add(base);
 
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(6.3, 6.6, 2.8, 10), redTimberMat);
-      band.position.y = 14.2;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.9, 3.2, 12), redTimberMat);
+      band.position.y = 18.0;
       towerGroup.add(band);
 
-      const cab = new THREE.Mesh(new THREE.CylinderGeometry(8.8, 6.2, 5.2, 10), glassMat);
-      cab.position.y = 20.5;
+      const catwalk = new THREE.Mesh(new THREE.CylinderGeometry(10.2, 9.8, 0.8, 12), whiteMat);
+      catwalk.position.y = 23.0;
+      towerGroup.add(catwalk);
+
+      const brightCabMat = new THREE.MeshStandardMaterial({
+        color: 0xbef0ff,
+        emissive: 0x5cc4f0,
+        emissiveIntensity: 0.95,
+        roughness: 0.12,
+        metalness: 0.55,
+      });
+      const cab = new THREE.Mesh(new THREE.CylinderGeometry(9.6, 6.8, 6.0, 12), brightCabMat);
+      cab.position.y = 26.2;
       cab.castShadow = true;
       towerGroup.add(cab);
 
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(9.6, 3.2, 10), slateMat);
-      roof.position.y = 24.7;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(10.4, 3.4, 12), whiteMat);
+      roof.position.y = 30.8;
       roof.castShadow = true;
       towerGroup.add(roof);
 
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 6.5, 8), redTimberMat);
+      spire.position.y = 34.8;
+      towerGroup.add(spire);
+
       towerBeacon = new THREE.Mesh(
-        new THREE.SphereGeometry(1.1, 10, 8),
+        new THREE.SphereGeometry(1.3, 10, 8),
         new THREE.MeshBasicMaterial({ color: 0x6dffb3 })
       );
-      towerBeacon.position.y = 27.2;
+      towerBeacon.position.y = 38.4;
       towerGroup.add(towerBeacon);
       scene.add(towerGroup);
 
@@ -968,7 +983,7 @@ export function buildAirfieldsAndLandmarks(scene) {
       boat.add(mast);
       scene.add(boat);
     }
-    // Crisp white Nordic fjord sailboats gliding in Valvik Bay
+    // Crisp white Nordic fjord sailboats gliding in Valvik Bay + coastal mail ferry passing under the red suspension bridge
     const sailMat = new THREE.MeshStandardMaterial({ color: 0xfaf7f0, side: THREE.DoubleSide, roughness: 0.65 });
     for (const [sx, sz, srot] of [[84, 340, 0.4], [-96, 365, -0.5], [110, -490, 0.9]]) {
       const sb = new THREE.Group();
@@ -986,6 +1001,29 @@ export function buildAirfieldsAndLandmarks(scene) {
       sb.add(sail);
       scene.add(sb);
     }
+    // Red-and-white Nordic coastal ferry cruising through the northern strait beneath the suspension bridge
+    const ferry = new THREE.Group();
+    ferry.position.set(-28, 1.2, -700);
+    ferry.rotation.y = 0.28;
+    const fHull = new THREE.Mesh(new THREE.BoxGeometry(11, 4.4, 34), redTimberMat);
+    ferry.add(fHull);
+    const fDeck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 5.2, 20), whiteMat);
+    fDeck.position.set(0, 4.6, -2);
+    ferry.add(fDeck);
+    const fBridge = new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.2, 7.2), glassMat);
+    fBridge.position.set(0, 8.2, -5.5);
+    ferry.add(fBridge);
+    const fFunnel = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.9, 5.5, 10), ochreTimberMat);
+    fFunnel.position.set(0, 9.4, 3.5);
+    ferry.add(fFunnel);
+    const fWake = new THREE.Mesh(
+      new THREE.PlaneGeometry(16, 48),
+      new THREE.MeshBasicMaterial({ color: 0xecf7fa, transparent: true, opacity: 0.45 })
+    );
+    fWake.rotation.x = -Math.PI / 2;
+    fWake.position.set(0, -0.7, 36);
+    ferry.add(fWake);
+    scene.add(ferry);
   }
 
   // 5. Dense Instanced Multi-Tiered Nordic Spruce Forests (Zero Floating Cliff Trees!) + Canyon Granite Boulders

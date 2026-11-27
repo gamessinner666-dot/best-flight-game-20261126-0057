@@ -4,9 +4,9 @@ export function stepEngineAndFuel(state, dt) {
   if (state.crashed) return;
   const af = state.airframe;
 
-  // Throttle-linked fuel burn (high power burns disproportionately more fuel -> rewards throttle discipline)
+  // Throttle-linked fuel burn (high power & BOOST burn disproportionately more fuel -> rewards throttle discipline)
   if (!state.engineFailed && state.fuelPct > 0) {
-    const powerFactor = 0.24 + Math.pow(state.throttle, 1.85) * 1.45;
+    const powerFactor = (0.24 + Math.pow(state.throttle, 1.85) * 1.45) * (state.boostActive ? 1.65 : 1.0);
     const burnPctPerSec = (af.burnRateBase * powerFactor) / (af.fuelCapacityL / 180);
     state.fuelPct = Math.max(0, state.fuelPct - burnPctPerSec * dt);
     if (state.fuelPct <= 0.01) {
@@ -14,11 +14,11 @@ export function stepEngineAndFuel(state, dt) {
     }
   }
 
-  // Cylinder Head Temperature (CHT): running > 85% throttle heats rapidly; airflow cools
+  // Cylinder Head Temperature (CHT): running > 85% throttle or BOOST heats rapidly; airflow cools
   const airflowCool = Math.min(1.4, state.airspeedKt / 95) * 0.42;
   const targetCht = state.engineFailed
     ? 22
-    : 34 + state.throttle * 68 * af.chtHeatRate - airflowCool * 16;
+    : 34 + state.throttle * 68 * af.chtHeatRate + (state.boostActive ? 26 : 0) - airflowCool * 16;
   const chtRate = targetCht > state.chtPct ? 0.24 : 0.38;
   state.chtPct += (targetCht - state.chtPct) * Math.min(1, dt * chtRate);
   state.chtPct = Math.max(18, Math.min(100, state.chtPct));

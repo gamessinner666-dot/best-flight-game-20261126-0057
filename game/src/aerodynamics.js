@@ -30,6 +30,7 @@ export function createFlightState(airframe, spawn) {
     flaps: spawn.flaps ?? 0,      // 0, 1 (15 deg), 2 (30 deg)
     gearDown: spawn.gearDown ?? false,
     brakes: false,
+    boostActive: false,
 
     // Control surface deflections for visual articulation (-1..1)
     aileronCmd: 0,
@@ -113,10 +114,11 @@ export function computeAeroForces(state, windVec) {
   const cdInduced = 0.042 * cl * cl;
   const dragN = q * wingArea * (cd0 + cdInduced) * 0.092;
 
-  // Effective engine thrust (scales with engine health & altitude air density)
+  // Effective engine thrust (scales with engine health, altitude air density, and emergency turboprop BOOST)
   const densityFactor = Math.max(0.55, 1 - state.position.y / 3200);
   const enginePower = state.engineFailed || state.fuelPct <= 0.05 ? 0 : (state.zones.engine / 100);
-  const thrustN = af.maxThrust * state.throttle * enginePower * densityFactor;
+  const boostMult = state.boostActive ? 1.36 : 1.0;
+  const thrustN = af.maxThrust * state.throttle * enginePower * densityFactor * boostMult;
 
   return { forward, relVel, speed, airspeedKt, aoaDeg, liftN, dragN, thrustN, stalled };
 }
@@ -129,14 +131,15 @@ export function stepFlightPhysics(state, controls, weather, dt, onImpact) {
 
   const af = state.airframe;
 
-  // Throttle control
+  // Throttle & Emergency Turboprop Overboost ([X]) control
   if (controls.throttleDelta !== 0) {
     state.throttle = Math.max(0, Math.min(1, state.throttle + controls.throttleDelta * dt * 0.65));
   }
+  state.boostActive = Boolean(controls.boost && !state.engineFailed && state.fuelPct > 1 && state.chtPct < 96);
   if (state.engineFailed || state.fuelPct <= 0.05) {
     state.rpm = Math.max(0, state.rpm - dt * 1400);
   } else {
-    const targetRpm = 780 + state.throttle * 1980;
+    const targetRpm = 780 + state.throttle * 1980 + (state.boostActive ? 380 : 0);
     state.rpm += (targetRpm - state.rpm) * Math.min(1, dt * 5);
   }
   state.propAngle += (state.rpm / 60) * Math.PI * 2 * dt;

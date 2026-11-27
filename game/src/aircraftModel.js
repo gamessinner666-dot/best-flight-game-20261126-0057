@@ -342,7 +342,7 @@ function buildCormorantFlagship(airframe) {
   const propDiscMat = new THREE.MeshBasicMaterial({
     map: createPropDiscTexture(),
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.88,
     side: THREE.DoubleSide,
     depthWrite: false,
   });

@@ -110,7 +110,7 @@ export function renderAviationHud(ctx, width, height, state, missionRuntime, cam
 function drawMissionHeaderCard(ctx, state, rt) {
   const x = 18;
   const y = 14;
-  const w = 278;
+  const w = 304;
   const h = 84;
   ctx.fillStyle = 'rgba(12, 19, 27, 0.8)';
   ctx.fillRect(x, y, w, h);
@@ -142,9 +142,13 @@ function drawMissionHeaderCard(ctx, state, rt) {
     const distM = Math.round(
       Math.hypot(state.position.x - rt.nextWaypoint.x, state.position.z - rt.nextWaypoint.z)
     );
+    const wDir = String(rt.weather.windDirDeg).padStart(3, '0');
     ctx.fillStyle = '#8ce5c3';
     ctx.font = 'bold 11px monospace';
-    ctx.fillText(`▸ ${rt.nextWaypoint.label} // ${distM} M`, x + 12, y + 74);
+    ctx.fillText(`▸ ${rt.nextWaypoint.label} · ${distM}M`, x + 12, y + 74);
+    ctx.fillStyle = '#d4e2ed';
+    ctx.textAlign = 'right';
+    ctx.fillText(`WND ${wDir}° ${rt.weather.windKt}KT`, x + w - 10, y + 74);
   }
 }
 
@@ -527,6 +531,16 @@ export function drawInstrumentPodAndRadar(ctx, width, height, state, rt) {
     ctx.arc(cx, cy, 2.8, 0, Math.PI * 2);
     ctx.fill();
 
+    // Scale header ticks (0 · 50 · 100) above LED bar gauges for instant analog-digital readability
+    ctx.fillStyle = '#7e93a6';
+    ctx.font = 'bold 8.5px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('0', px + 150, py + 15);
+    ctx.textAlign = 'center';
+    ctx.fillText('50', px + 206, py + 15);
+    ctx.textAlign = 'right';
+    ctx.fillText('100', px + 262, py + 15);
+
     // Segmented LED bar gauges (THR / FUEL / HULL / CHT)
     const rows = [
       { k: 'THR', v: state.throttle * 100, c: '#5dc2f2' },
@@ -535,7 +549,7 @@ export function drawInstrumentPodAndRadar(ctx, width, height, state, rt) {
       { k: 'CHT', v: state.chtPct, c: state.chtPct > 82 ? '#ff5c38' : '#f2b45a' },
     ];
     rows.forEach((row, idx) => {
-      const ry = py + 22 + idx * 20;
+      const ry = py + 23 + idx * 19;
       ctx.fillStyle = '#9db0c0';
       ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'left';
@@ -553,12 +567,11 @@ export function drawInstrumentPodAndRadar(ctx, width, height, state, rt) {
       ctx.fillText(`${Math.round(row.v)}%`, px + pw - 10, ry + 8);
     });
 
-    // Bottom status pills inside pod: GEAR / FLAPS / WIND VECTOR
-    const wDir = String(rt.weather.windDirDeg).padStart(3, '0');
+    // Bottom status pills inside pod: GEAR / FLAPS / BOOST [X]
     const pills = [
       { text: state.gearDown ? 'GEAR DN' : 'GEAR UP', on: state.gearDown, col: '#4ee09c' },
       { text: `FLP ${state.flaps * 15}°`, on: state.flaps > 0, col: '#f2b45a' },
-      { text: state.brakes ? 'BRK ON' : `${wDir}° ${rt.weather.windKt}KT`, on: state.brakes, col: '#ff6a4d' },
+      { text: state.brakes ? 'BRK ON' : 'BOOST [X]', on: state.brakes || state.boostActive, col: state.boostActive ? '#ff7c36' : '#ff6a4d' },
     ];
     pills.forEach((p, idx) => {
       const bx = px + 116 + idx * 63;

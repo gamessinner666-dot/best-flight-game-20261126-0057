@@ -61,12 +61,12 @@ export function createParticleFx(scene) {
     },
 
     // Delicate tapered wispy wingtip condensation thread (crossed ultra-thin fading ribbon — never a stiff pipe!)
-    addVortexRibbon(points, color = 0xf4f9ff, opacity = 0.34) {
+    addVortexRibbon(points, color = 0xf4f9ff, opacity = 0.4) {
       const curve = new THREE.CatmullRomCurve3(points);
       const samples = curve.getPoints(28);
       const verts = [];
       const alphas = [];
-      const halfW = 0.048;
+      const halfW = 0.062;
       for (let i = 0; i < samples.length - 1; i++) {
         const t0 = i / (samples.length - 1);
         const t1 = (i + 1) / (samples.length - 1);

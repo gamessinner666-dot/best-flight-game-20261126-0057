@@ -130,10 +130,10 @@ export function buildCockpitInterior(scene) {
     new THREE.MeshStandardMaterial({
       map: panelTex,
       emissiveMap: panelTex,
-      emissive: 0xfff3de,
-      emissiveIntensity: 0.88,
-      roughness: 0.42,
-      metalness: 0.28,
+      emissive: 0xfff6e5,
+      emissiveIntensity: 1.08,
+      roughness: 0.38,
+      metalness: 0.25,
     })
   );
   panelPlane.position.set(0, -0.57, -1.16);
@@ -655,7 +655,16 @@ export function renderGlassMfdCanvas(ctx, x, y, w, h, state, missionRuntime, war
   ctx.textAlign = 'right';
   ctx.fillText(missionRuntime ? missionRuntime.objectiveShort : 'NAV', x + w - 12, y + 21);
 
-  // Left half of MFD: Segmented Fuel / Hull / Throttle / CHT bars
+  // Left half of MFD: Segmented Fuel / Hull / Throttle / CHT bars with 0 / 50 / 100 scale header
+  ctx.fillStyle = '#8aa1b5';
+  ctx.font = 'bold 10px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('0', x + 14, y + 42);
+  ctx.textAlign = 'center';
+  ctx.fillText('50', x + 110, y + 42);
+  ctx.textAlign = 'right';
+  ctx.fillText('100', x + 206, y + 42);
+
   const bars = [
     { name: 'FUEL RESERVE', val: state.fuelPct, col: state.fuelPct < 24 ? '#ff5c38' : '#4ee09c' },
     { name: 'AIRFRAME HULL', val: state.hullPct, col: state.hullPct < 60 ? '#f2b45a' : '#4ee09c' },
@@ -664,7 +673,7 @@ export function renderGlassMfdCanvas(ctx, x, y, w, h, state, missionRuntime, war
   ];
 
   bars.forEach((b, idx) => {
-    const by = y + 52 + idx * 54;
+    const by = y + 56 + idx * 52;
     ctx.fillStyle = '#a4b5c4';
     ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'left';
@@ -751,18 +760,32 @@ function renderCombinerHudCanvas(ctx, state) {
   const H = 384;
   ctx.clearRect(0, 0, W, H);
 
-  // Translucent collimator green glass tint with subtle dark edge contrast
-  ctx.fillStyle = 'rgba(14, 34, 28, 0.16)';
+  // Translucent collimator green glass tint with crisp enclosed circular collimated sight ring
+  ctx.fillStyle = 'rgba(12, 30, 26, 0.14)';
   ctx.fillRect(10, 10, W - 20, H - 20);
-  ctx.strokeStyle = 'rgba(116, 255, 190, 0.45)';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(124, 255, 196, 0.52)';
+  ctx.lineWidth = 2.2;
   ctx.strokeRect(10, 10, W - 20, H - 20);
 
-  ctx.shadowColor = 'rgba(0, 18, 12, 0.9)';
-  ctx.shadowBlur = 4;
+  ctx.shadowColor = 'rgba(0, 18, 12, 0.92)';
+  ctx.shadowBlur = 5;
 
   const cx = W / 2;
   const cy = H / 2;
+
+  // Crisp collimated circular approach sight ring framing the runway threshold cleanly
+  ctx.strokeStyle = 'rgba(148, 255, 206, 0.72)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 126, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let a = 0; a < 360; a += 30) {
+    const rad = (a * Math.PI) / 180;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(rad) * 116, cy + Math.sin(rad) * 116);
+    ctx.lineTo(cx + Math.cos(rad) * 126, cy + Math.sin(rad) * 126);
+    ctx.stroke();
+  }
 
   // Pitch ladder + horizon bar
   ctx.save();

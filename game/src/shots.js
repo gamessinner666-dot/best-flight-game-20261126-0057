@@ -60,10 +60,10 @@ export function applyShotPreset(shotName, ctx) {
     for (const [tx, ty, tz] of tipCoords) {
       const start = new THREE.Vector3(tx, ty, tz).applyQuaternion(q).add(st.position);
       const pts = [];
-      for (let k = 0; k < 8; k++) {
-        pts.push(start.clone().addScaledVector(aftDir, k * 1.8).addScaledVector(curveLeft, k * k * 0.14));
+      for (let k = 0; k < 10; k++) {
+        pts.push(start.clone().addScaledVector(aftDir, k * 2.0).addScaledVector(curveLeft, k * k * 0.16));
       }
-      fx.addVortexRibbon(pts, 0xf8fbff, 0.24);
+      fx.addVortexRibbon(pts, 0xf8fbff, 0.38);
     }
 
     setCameraMode('chase');
@@ -133,13 +133,14 @@ export function applyShotPreset(shotName, ctx) {
     st.aglFt = 178;
     st.headingDeg = 350;
     st.throttle = 0.9;
+    st.boostActive = true;
     st.flaps = 1;
     st.gearDown = false;
     st.fuelPct = 34;
     st.hullPct = 78;
     st.chtPct = 86;
     st.gLoad = 1.54;
-    st.rpm = 2580;
+    st.rpm = 2860;
 
     const padPos = rt.drops[1].pos;
     const crate = fx.spawnParachuteCrate(
@@ -161,10 +162,10 @@ export function applyShotPreset(shotName, ctx) {
     for (const [tx, ty, tz] of [[-7.68, 2.02, 0.42], [7.68, 2.02, 0.42]]) {
       const sPt = new THREE.Vector3(tx, ty, tz).applyQuaternion(cQ).add(st.position);
       const pts = [];
-      for (let k = 0; k < 8; k++) {
-        pts.push(sPt.clone().addScaledVector(cAft, k * 1.9).addScaledVector(cRight, k * k * 0.14));
+      for (let k = 0; k < 10; k++) {
+        pts.push(sPt.clone().addScaledVector(cAft, k * 2.1).addScaledVector(cRight, k * k * 0.16));
       }
-      fx.addVortexRibbon(pts, 0xfff2e0, 0.25);
+      fx.addVortexRibbon(pts, 0xfff2e0, 0.38);
     }
 
     setCameraMode('chase');

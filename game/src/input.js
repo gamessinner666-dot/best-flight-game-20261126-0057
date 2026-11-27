@@ -89,6 +89,7 @@ export function createFlightInput(canvasEl, callbacks) {
         yaw,
         throttleDelta,
         brakes: keys.has('KeyB'),
+        boost: keys.has('KeyX'),
         actionPressed,
       };
     },
