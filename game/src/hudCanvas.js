@@ -61,8 +61,8 @@ export function renderAviationHud(ctx, width, height, state, missionRuntime, cam
   // 3. Top-center Heading Compass Tape
   drawHeadingCompassTape(ctx, width, state, missionRuntime);
 
-  // 4. Left Airspeed & Right Altitude / VSI Tapes
-  drawSpeedAltitudeTapes(ctx, width, height, state);
+  // 4. Left Airspeed & Right Altitude / VSI Tapes (framed inside panoramic glass in cockpit mode!)
+  drawSpeedAltitudeTapes(ctx, width, height, state, isCockpit);
 
   // 5. Bottom-left Lit Instrument Pod + Bottom-right Coastal Terrain Radar (Chase view only)
   if (!isCockpit) {
@@ -87,11 +87,11 @@ export function renderAviationHud(ctx, width, height, state, missionRuntime, cam
     ctx.fillText(`▲ ${w0.code} CAUTION ▲`, width / 2, by + 17);
   }
 
-  // 7. ATC Radio Strip (bottom in chase view; cleanly below heading box in cockpit view so gauges stay 100% clear)
+  // 7. ATC Radio Strip (anchored cleanly at bottom in every view — never blocks cockpit sky/windscreen!)
   if (missionRuntime && missionRuntime.radioText) {
     const rw = Math.min(590, width - 540);
     const rx = width / 2 - rw / 2;
-    const ry = isCockpit ? 84 : height - 42;
+    const ry = isCockpit ? height - 34 : height - 42;
     ctx.fillStyle = 'rgba(11, 18, 25, 0.82)';
     ctx.fillRect(rx, ry, rw, 26);
     ctx.strokeStyle = 'rgba(242, 180, 90, 0.45)';
@@ -226,16 +226,24 @@ export function drawHeadingCompassTape(ctx, width, state, rt) {
   ctx.fillText(`${String(Math.round(hdg)).padStart(3, '0')}°`, cx + 44, y + 54);
 }
 
-export function drawSpeedAltitudeTapes(ctx, width, height, state) {
-  const cy = height * 0.46;
-  const tapeH = 264;
+export function drawSpeedAltitudeTapes(ctx, width, height, state, isCockpit = false) {
+  const cy = isCockpit ? height * 0.34 : height * 0.46;
+  const tapeH = isCockpit ? 204 : 264;
   const topY = cy - tapeH / 2;
+  const edgePad = isCockpit ? 136 : 96;
 
-  // --- LEFT: CRISP FLOATING AIRSPEED TAPE (KT) ---
+  // --- LEFT: CRISP AIRSPEED TAPE (KT) WITH FEATHERED CONTRAST BACKING ---
   {
-    const lx = 96;
-    // Crisp glowing vertical scale bar (no muddy opaque slab blocking the scenery!)
-    ctx.strokeStyle = 'rgba(116, 232, 180, 0.88)';
+    const lx = edgePad;
+    const lBack = ctx.createLinearGradient(lx - 68, 0, lx + 16, 0);
+    lBack.addColorStop(0, 'rgba(8, 15, 24, 0.0)');
+    lBack.addColorStop(0.35, 'rgba(8, 15, 24, 0.42)');
+    lBack.addColorStop(0.88, 'rgba(8, 15, 24, 0.42)');
+    lBack.addColorStop(1, 'rgba(8, 15, 24, 0.0)');
+    ctx.fillStyle = lBack;
+    ctx.fillRect(lx - 68, topY - 24, 84, tapeH + 54);
+
+    ctx.strokeStyle = 'rgba(116, 232, 180, 0.9)';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(lx + 6, topY);
@@ -268,7 +276,7 @@ export function drawSpeedAltitudeTapes(ctx, width, height, state) {
       ctx.moveTo(lx + 6, ty);
       ctx.lineTo(lx - (major ? 7 : 2), ty);
       ctx.stroke();
-      if (major) {
+      if (major && Math.abs(ty - cy) > 25) {
         ctx.fillStyle = k <= state.airframe.stallKt ? '#ff7259' : '#f4f7fa';
         ctx.font = 'bold 11.5px monospace';
         ctx.fillText(String(k), lx - 11, ty + 4);
@@ -280,11 +288,11 @@ export function drawSpeedAltitudeTapes(ctx, width, height, state) {
     // Pointer digital readout box
     ctx.fillStyle = 'rgba(10, 16, 23, 0.94)';
     ctx.beginPath();
-    ctx.moveTo(16, cy - 19);
+    ctx.moveTo(lx - 80, cy - 19);
     ctx.lineTo(lx - 8, cy - 19);
     ctx.lineTo(lx + 4, cy);
     ctx.lineTo(lx - 8, cy + 19);
-    ctx.lineTo(16, cy + 19);
+    ctx.lineTo(lx - 80, cy + 19);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = state.stallWarning ? '#ff4f3d' : '#f2b45a';
@@ -302,14 +310,22 @@ export function drawSpeedAltitudeTapes(ctx, width, height, state) {
     ctx.fillStyle = '#e2edf5';
     ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'left';
-    ctx.fillText(`THR ${Math.round(state.throttle * 100)}%   ${state.gLoad.toFixed(1)}G`, 20, topY + tapeH + 22);
+    ctx.fillText(`THR ${Math.round(state.throttle * 100)}%   ${state.gLoad.toFixed(1)}G`, lx - 76, topY + tapeH + 22);
     ctx.shadowBlur = 0;
   }
 
-  // --- RIGHT: CRISP FLOATING ALTITUDE TAPE (FT) + VSI + AGL ---
+  // --- RIGHT: CRISP ALTITUDE TAPE (FT) + VSI + AGL WITH FEATHERED CONTRAST BACKING ---
   {
-    const rx = width - 96;
-    ctx.strokeStyle = 'rgba(116, 232, 180, 0.88)';
+    const rx = width - edgePad;
+    const rBack = ctx.createLinearGradient(rx - 16, 0, rx + 72, 0);
+    rBack.addColorStop(0, 'rgba(8, 15, 24, 0.0)');
+    rBack.addColorStop(0.14, 'rgba(8, 15, 24, 0.42)');
+    rBack.addColorStop(0.68, 'rgba(8, 15, 24, 0.42)');
+    rBack.addColorStop(1, 'rgba(8, 15, 24, 0.0)');
+    ctx.fillStyle = rBack;
+    ctx.fillRect(rx - 16, topY - 24, 88, tapeH + 70);
+
+    ctx.strokeStyle = 'rgba(116, 232, 180, 0.9)';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(rx - 6, topY);
@@ -342,7 +358,7 @@ export function drawSpeedAltitudeTapes(ctx, width, height, state) {
       ctx.moveTo(rx - 6, ty);
       ctx.lineTo(rx + (major ? 7 : 2), ty);
       ctx.stroke();
-      if (major) {
+      if (major && Math.abs(ty - cy) > 25) {
         ctx.fillStyle = '#f4f7fa';
         ctx.font = 'bold 11.5px monospace';
         ctx.fillText(String(a), rx + 11, ty + 4);
@@ -354,11 +370,11 @@ export function drawSpeedAltitudeTapes(ctx, width, height, state) {
     // Pointer digital readout box
     ctx.fillStyle = 'rgba(10, 16, 23, 0.94)';
     ctx.beginPath();
-    ctx.moveTo(width - 16, cy - 19);
+    ctx.moveTo(rx + 80, cy - 19);
     ctx.lineTo(rx + 8, cy - 19);
     ctx.lineTo(rx - 4, cy);
     ctx.lineTo(rx + 8, cy + 19);
-    ctx.lineTo(width - 16, cy + 19);
+    ctx.lineTo(rx + 80, cy + 19);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = '#f2b45a';
@@ -377,9 +393,9 @@ export function drawSpeedAltitudeTapes(ctx, width, height, state) {
     ctx.fillStyle = '#e2edf5';
     ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText(`VSI ${vsiSign}${Math.round(state.vsiFpm)} FPM`, width - 20, topY + tapeH + 22);
+    ctx.fillText(`VSI ${vsiSign}${Math.round(state.vsiFpm)} FPM`, rx + 76, topY + tapeH + 22);
     ctx.fillStyle = '#9cf5cf';
-    ctx.fillText(`AGL ${Math.round(state.aglFt)} FT`, width - 20, topY + tapeH + 38);
+    ctx.fillText(`AGL ${Math.round(state.aglFt)} FT`, rx + 76, topY + tapeH + 38);
     ctx.shadowBlur = 0;
   }
 }
@@ -537,11 +553,12 @@ export function drawInstrumentPodAndRadar(ctx, width, height, state, rt) {
       ctx.fillText(`${Math.round(row.v)}%`, px + pw - 10, ry + 8);
     });
 
-    // Bottom status pills inside pod: GEAR / FLAPS / WIND
+    // Bottom status pills inside pod: GEAR / FLAPS / WIND VECTOR
+    const wDir = String(rt.weather.windDirDeg).padStart(3, '0');
     const pills = [
       { text: state.gearDown ? 'GEAR DN' : 'GEAR UP', on: state.gearDown, col: '#4ee09c' },
       { text: `FLP ${state.flaps * 15}°`, on: state.flaps > 0, col: '#f2b45a' },
-      { text: state.brakes ? 'BRK ON' : `WND ${rt.weather.windKt}KT`, on: state.brakes, col: '#ff6a4d' },
+      { text: state.brakes ? 'BRK ON' : `${wDir}° ${rt.weather.windKt}KT`, on: state.brakes, col: '#ff6a4d' },
     ];
     pills.forEach((p, idx) => {
       const bx = px + 116 + idx * 63;
@@ -601,10 +618,18 @@ export function drawInstrumentPodAndRadar(ctx, width, height, state, rt) {
       ctx.stroke();
     }
 
-    // Draw active waypoint / rings / drops on radar
+    // Draw active waypoint / rings / drops + dashed route vector on radar
     if (rt && rt.nextWaypoint) {
       const wx = (rt.nextWaypoint.x - state.position.x) * scale;
       const wz = (rt.nextWaypoint.z - state.position.z) * scale;
+      ctx.strokeStyle = 'rgba(255, 190, 77, 0.72)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(wx, wz);
+      ctx.stroke();
+      ctx.setLineDash([]);
       ctx.fillStyle = '#ffbe4d';
       ctx.beginPath();
       ctx.arc(wx, wz, 5, 0, Math.PI * 2);

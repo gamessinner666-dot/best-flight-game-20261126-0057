@@ -60,15 +60,66 @@ export function createParticleFx(scene) {
       spawnSprite(worldPos, vel.clone().multiplyScalar(0.03), 0xf4f9ff, 0.55, 2.1, 0.65, 0.3);
     },
 
-    // Sleek continuous contrail vapor ribbon for dramatic banked turns
-    addVortexRibbon(points, color = 0xf4f9ff, opacity = 0.36) {
+    // Delicate tapered wispy wingtip condensation thread (crossed ultra-thin fading ribbon — never a stiff pipe!)
+    addVortexRibbon(points, color = 0xf4f9ff, opacity = 0.34) {
       const curve = new THREE.CatmullRomCurve3(points);
-      const geo = new THREE.TubeGeometry(curve, 24, 0.14, 5, false);
-      const mat = new THREE.MeshBasicMaterial({
-        color,
+      const samples = curve.getPoints(28);
+      const verts = [];
+      const alphas = [];
+      const halfW = 0.048;
+      for (let i = 0; i < samples.length - 1; i++) {
+        const t0 = i / (samples.length - 1);
+        const t1 = (i + 1) / (samples.length - 1);
+        const p0 = samples[i];
+        const p1 = samples[i + 1];
+        const w0 = halfW * (1 + t0 * 1.9);
+        const w1 = halfW * (1 + t1 * 1.9);
+        const a0 = Math.pow(1 - t0, 1.85) * opacity;
+        const a1 = Math.pow(1 - t1, 1.85) * opacity;
+        // Horizontal ribbon
+        verts.push(
+          p0.x - w0, p0.y, p0.z,
+          p0.x + w0, p0.y, p0.z,
+          p1.x + w1, p1.y, p1.z,
+          p0.x - w0, p0.y, p0.z,
+          p1.x + w1, p1.y, p1.z,
+          p1.x - w1, p1.y, p1.z
+        );
+        alphas.push(a0, a0, a1, a0, a1, a1);
+        // Vertical crossed ribbon so it looks delicate from any banking angle
+        verts.push(
+          p0.x, p0.y - w0, p0.z,
+          p0.x, p0.y + w0, p0.z,
+          p1.x, p1.y + w1, p1.z,
+          p0.x, p0.y - w0, p0.z,
+          p1.x, p1.y + w1, p1.z,
+          p1.x, p1.y - w1, p1.z
+        );
+        alphas.push(a0 * 0.7, a0 * 0.7, a1 * 0.7, a0 * 0.7, a1 * 0.7, a1 * 0.7);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      geo.setAttribute('aAlpha', new THREE.Float32BufferAttribute(alphas, 1));
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color(color) } },
         transparent: true,
-        opacity,
         depthWrite: false,
+        side: THREE.DoubleSide,
+        vertexShader: `
+          attribute float aAlpha;
+          varying float vAlpha;
+          void main() {
+            vAlpha = aAlpha;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          varying float vAlpha;
+          void main() {
+            gl_FragColor = vec4(uColor, vAlpha);
+          }
+        `,
       });
       const mesh = new THREE.Mesh(geo, mat);
       group.add(mesh);
@@ -90,9 +141,13 @@ export function createParticleFx(scene) {
     },
 
     emitSignalFlareSmoke(padPos, liftIdx = 0) {
-      const p = padPos.clone().add(new THREE.Vector3(6 + liftIdx * 0.45, 2.0 + liftIdx * 3.1, 6 - liftIdx * 0.3));
-      const v = new THREE.Vector3(1.8 + Math.random() * 1.2, 6.8 + Math.random() * 2.4, -1.0);
-      spawnSprite(p, v, 0xf7d88d, 5.2 + liftIdx * 0.85, 14.5, 3.6, 0.62);
+      // Tall, vivid glowing amber-orange canyon signal flare smoke billowing on the wind
+      const driftX = Math.pow(liftIdx, 1.2) * 1.35;
+      const driftZ = -liftIdx * 0.55;
+      const p = padPos.clone().add(new THREE.Vector3(6 + driftX, 2.2 + liftIdx * 3.9, 6 + driftZ));
+      const v = new THREE.Vector3(2.8 + Math.random() * 1.4, 7.6 + Math.random() * 2.2, -1.2);
+      const col = liftIdx < 5 ? 0xff8a24 : liftIdx < 12 ? 0xffbf5e : 0xffe4b0;
+      spawnSprite(p, v, col, 5.2 + liftIdx * 1.25, 18.0, 3.8, Math.max(0.28, 0.82 - liftIdx * 0.022));
     },
 
     emitWildfirePlume(firePos) {

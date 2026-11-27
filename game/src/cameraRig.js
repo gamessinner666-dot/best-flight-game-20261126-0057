@@ -41,13 +41,13 @@ export function updateChaseCamera(camera, state, dt, smoothPos, smoothLook, snap
   const euler = new THREE.Euler(state.pitch * 0.55, -state.yaw, 0, 'YXZ');
   const q = new THREE.Quaternion().setFromEuler(euler);
 
-  // Dynamic 3/4 rear-over-shoulder chase offset: showcases sleek fuselage/wings/props while keeping runway & ring 100% clear!
-  const bankSideOffset = Math.sin(state.roll) * 6.8;
-  const backOffset = new THREE.Vector3(bankSideOffset, 5.4, 15.8).applyQuaternion(q);
+  // Offset 3/4 rear-quarter chase camera: places the aircraft cleanly in the lower-left foreground while keeping the runway & target gate 100% unobstructed ahead!
+  const bankSideOffset = Math.sin(state.roll) * 14.5;
+  const backOffset = new THREE.Vector3(bankSideOffset, 4.75, 16.6).applyQuaternion(q);
   const targetCamPos = state.position.clone().add(backOffset);
 
-  // Look smoothly ahead toward the horizon/runway center
-  const lookAhead = new THREE.Vector3(bankSideOffset * 1.1, 0.4, -38).applyQuaternion(q);
+  // Look smoothly ahead slightly past the nose so runway centerline & gates sit cleanly in center-right
+  const lookAhead = new THREE.Vector3(bankSideOffset * 1.45, -0.35, -42).applyQuaternion(q);
   const targetLook = state.position.clone().add(lookAhead);
 
   if (snap) {
@@ -77,15 +77,15 @@ export function updateCockpitCamera(camera, state, dt) {
   const euler = new THREE.Euler(state.pitch, -state.yaw, -state.roll, 'YXZ');
   const q = new THREE.Quaternion().setFromEuler(euler);
 
-  // Pilot eye seated cleanly so panoramic windscreen occupies top 52% and full 6-pack + MFD fill bottom 48%
-  const eyeLocal = new THREE.Vector3(0, 0.24, 0.34);
+  // Pilot eye seated cleanly for a bright panoramic runway sightline (top 54%) and full 6-pack + ILS MFD (bottom 46%)
+  const eyeLocal = new THREE.Vector3(0, 0.26, 0.36);
   const worldEye = state.position.clone().add(eyeLocal.applyQuaternion(q));
 
   camera.fov = 60;
   camera.updateProjectionMatrix();
   camera.position.copy(worldEye);
   camera.quaternion.copy(q);
-  camera.rotateX(-0.18);
+  camera.rotateX(-0.155);
 }
 
 export function updateDebriefOrbitCamera(camera, state, timeSec) {

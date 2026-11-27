@@ -18,69 +18,103 @@ export function buildCockpitInterior(scene) {
     roughness: 0.35,
   });
 
-  // 1. Contoured Curved Aviation Coaming / Arched Padded Leather Glare Shield (never a flat rectangular slab!)
+  // 1. Slim Contoured Aviation Coaming / Arched Padded Leather Glare Shield (never clips top placard!)
   const coamShape = new THREE.Shape();
-  coamShape.moveTo(-1.32, -0.06);
-  coamShape.lineTo(-1.12, 0.04);
-  coamShape.quadraticCurveTo(0, 0.14, 1.12, 0.04);
-  coamShape.lineTo(1.32, -0.06);
-  coamShape.lineTo(1.26, -0.14);
-  coamShape.quadraticCurveTo(0, 0.02, -1.26, -0.14);
+  coamShape.moveTo(-1.32, -0.04);
+  coamShape.lineTo(-1.12, 0.03);
+  coamShape.quadraticCurveTo(0, 0.1, 1.12, 0.03);
+  coamShape.lineTo(1.32, -0.04);
+  coamShape.lineTo(1.26, -0.1);
+  coamShape.quadraticCurveTo(0, 0.01, -1.26, -0.1);
   coamShape.closePath();
   const glareGeo = new THREE.ExtrudeGeometry(coamShape, {
-    depth: 0.42,
+    depth: 0.36,
     bevelEnabled: true,
-    bevelThickness: 0.02,
-    bevelSize: 0.018,
+    bevelThickness: 0.015,
+    bevelSize: 0.014,
     bevelSegments: 2,
   });
-  glareGeo.translate(0, 0, -0.21);
+  glareGeo.translate(0, 0, -0.18);
   const glareShield = new THREE.Mesh(glareGeo, leatherMat);
-  glareShield.position.set(0, 0.04, -1.24);
+  glareShield.position.set(0, -0.02, -1.24);
   root.add(glareShield);
 
+  // Subtle brushed aluminum trim beading along coaming lip
+  const trimBead = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.016, 0.022), chromeMat);
+  trimBead.position.set(0, -0.06, -1.04);
+  root.add(trimBead);
+
   const mainDashBody = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.98, 0.34), frameMat);
-  mainDashBody.position.set(0, -0.52, -1.36);
+  mainDashBody.position.set(0, -0.56, -1.36);
   mainDashBody.rotation.x = -0.1;
   root.add(mainDashBody);
 
   // Sculpted side console cheek panels & throttle quadrant bezel
   for (const side of [-1, 1]) {
     const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.84, 0.45), leatherMat);
-    cheek.position.set(side * 1.16, -0.52, -1.06);
+    cheek.position.set(side * 1.16, -0.54, -1.06);
     cheek.rotation.y = side * -0.28;
     root.add(cheek);
   }
 
-  // Subtle low-profile riveted nose cowling visible just below the glareshield (never blocks runway!)
-  const noseCowl = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.32, 0.46, 1.4, 14),
-    new THREE.MeshStandardMaterial({ color: 0x244a3e, roughness: 0.42, metalness: 0.34 })
+  // Subtle cobalt & vermilion maritime nose cowl + twin outboard nacelle glimpses for spatial cockpit grounding
+  const noseDeck = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.46, 0.78, 1.95, 16, 1, false, -Math.PI * 0.4, Math.PI * 0.8),
+    new THREE.MeshStandardMaterial({ color: 0x1a4266, roughness: 0.34, metalness: 0.34 })
   );
-  noseCowl.rotation.x = Math.PI / 2;
-  noseCowl.position.set(0, -0.42, -2.25);
-  root.add(noseCowl);
+  noseDeck.rotation.x = Math.PI / 2;
+  noseDeck.rotation.z = Math.PI;
+  noseDeck.scale.set(1.18, 1.0, 0.42);
+  noseDeck.position.set(0, -0.22, -2.26);
+  root.add(noseDeck);
+  const noseStripe = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 0.03, 1.65),
+    new THREE.MeshStandardMaterial({ color: 0xe35424, roughness: 0.34 })
+  );
+  noseStripe.position.set(0, 0.06, -2.22);
+  root.add(noseStripe);
 
-  // 2. Riveted Steel Canopy Arch & Side Mullions
+  // Illuminated toggle switch LEDs on right console pod for flown-in tactile realism
+  for (let s = 0; s < 4; s++) {
+    const led = new THREE.Mesh(
+      new THREE.BoxGeometry(0.032, 0.018, 0.032),
+      new THREE.MeshBasicMaterial({ color: s < 2 ? 0x4ee09c : 0xffb324 })
+    );
+    led.position.set(1.06 + (s % 2) * 0.08, -0.52, -0.82 - Math.floor(s / 2) * 0.09);
+    root.add(led);
+  }
+
+  // 2. Slim Wide-View Riveted Canopy Arch & Side Mullions (pushed wide so cockpit SPD/ALT tapes never clip!)
   for (const side of [-1, 1]) {
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.48, 0.09), frameMat);
-    pillar.position.set(side * 1.12, 0.62, -1.14);
-    pillar.rotation.z = side * 0.18;
-    pillar.rotation.x = 0.24;
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.54, 0.075), frameMat);
+    pillar.position.set(side * 1.38, 0.64, -1.14);
+    pillar.rotation.z = side * 0.14;
+    pillar.rotation.x = 0.22;
     root.add(pillar);
 
     const sideSill = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 1.55), leatherMat);
     sideSill.position.set(side * 1.24, -0.1, -0.68);
     root.add(sideSill);
   }
-  const topBow = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.085, 0.12), frameMat);
-  topBow.position.set(0, 1.22, -0.96);
+  const topBow = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.075, 0.11), frameMat);
+  topBow.position.set(0, 1.24, -0.96);
   root.add(topBow);
 
-  // Magnetic Standby Whiskey Compass mounted on center windscreen post
-  const compassHousing = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.14), frameMat);
-  compassHousing.position.set(0, 1.04, -1.04);
-  root.add(compassHousing);
+  // Illuminated physical glareshield master-caution LED strip mounted along coaming lip (zero center post blocking HUD!)
+  const glLeds = [
+    { x: -0.26, col: 0x45e09b },
+    { x: -0.14, col: 0xf2b45a },
+    { x: 0.14, col: 0x5dc2f2 },
+    { x: 0.26, col: 0x45e09b },
+  ];
+  for (const l of glLeds) {
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.022, 0.04), frameMat);
+    pod.position.set(l.x, 0.032, -1.08);
+    root.add(pod);
+    const glow = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.014, 0.016), new THREE.MeshBasicMaterial({ color: l.col }));
+    glow.position.set(l.x, 0.032, -1.058);
+    root.add(glow);
+  }
 
   // 3. High-Res Dynamic Analog 6-Pack + Engine + ILS MFD Panel Canvas (1024x448)
   const panelCanvas = document.createElement('canvas');
@@ -96,14 +130,14 @@ export function buildCockpitInterior(scene) {
     new THREE.MeshStandardMaterial({
       map: panelTex,
       emissiveMap: panelTex,
-      emissive: 0xfff0d6,
-      emissiveIntensity: 0.78,
-      roughness: 0.44,
+      emissive: 0xfff3de,
+      emissiveIntensity: 0.88,
+      roughness: 0.42,
       metalness: 0.28,
     })
   );
-  panelPlane.position.set(0, -0.49, -1.16);
-  panelPlane.rotation.x = -0.1;
+  panelPlane.position.set(0, -0.57, -1.16);
+  panelPlane.rotation.x = -0.16;
   root.add(panelPlane);
 
   // Physical 3D sculpted metallic bezel rings + curved reflective glass lenses over all 6 analog dials
@@ -140,38 +174,42 @@ export function buildCockpitInterior(scene) {
   combinerTex.colorSpace = THREE.SRGBColorSpace;
 
   const combinerGlass = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.84, 0.56),
+    new THREE.PlaneGeometry(0.88, 0.56),
     new THREE.MeshBasicMaterial({
       map: combinerTex,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.94,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
     })
   );
-  combinerGlass.position.set(0, 0.32, -1.18);
+  combinerGlass.position.set(0, 0.28, -1.18);
   root.add(combinerGlass);
 
   // Combiner mounting brackets
   for (const side of [-1, 1]) {
     const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.5, 0.036), frameMat);
-    bracket.position.set(side * 0.42, 0.28, -1.2);
+    bracket.position.set(side * 0.44, 0.24, -1.2);
     bracket.rotation.z = side * 0.08;
     root.add(bracket);
   }
 
-  // 5. Animated Physical Control Yoke, Throttle Quadrant, and Switch Bank
+  // 5. Animated Physical Control Yoke (positioned so top leather horns peek authentically into cockpit frame!)
   const yokePivot = new THREE.Group();
-  yokePivot.position.set(-0.24, -0.96, -0.88);
-  const yokeColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.38, 10), chromeMat);
+  yokePivot.position.set(-0.34, -0.84, -0.78);
+  const yokeColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.42, 10), chromeMat);
   yokeColumn.rotation.x = Math.PI / 2;
   yokePivot.add(yokeColumn);
-  const yokeBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.052, 0.052), leatherMat);
-  yokeBar.position.set(0, 0.04, 0.16);
+  const yokeHub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.05, 16), frameMat);
+  yokeHub.rotation.x = Math.PI / 2;
+  yokeHub.position.set(0, 0.03, 0.18);
+  yokePivot.add(yokeHub);
+  const yokeBar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.056, 0.056), leatherMat);
+  yokeBar.position.set(0, 0.03, 0.17);
   yokePivot.add(yokeBar);
   for (const side of [-1, 1]) {
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.22, 8), leatherMat);
-    grip.position.set(side * 0.19, 0.13, 0.16);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.26, 10), leatherMat);
+    grip.position.set(side * 0.21, 0.15, 0.17);
+    grip.rotation.z = side * -0.12;
     yokePivot.add(grip);
   }
   root.add(yokePivot);
@@ -349,7 +387,7 @@ export function renderAnalogPanelCanvas(ctx, state, missionRuntime) {
   const annItems = [
     { label: 'GEAR DOWN', on: state.gearDown, col: '#45e09b' },
     { label: `FLAPS ${state.flaps * 15}°`, on: state.flaps > 0, col: '#f2b45a' },
-    { label: 'STALL', on: state.stallWarning, col: '#ff4b3a' },
+    { label: 'STALL', on: state.stallWarning, col: '#ff4f3d' },
     { label: 'LOW FUEL', on: state.fuelPct < 24, col: '#ff9436' },
     { label: 'HIGH CHT', on: state.chtPct > 84, col: '#ff5c38' },
   ];
@@ -713,12 +751,15 @@ function renderCombinerHudCanvas(ctx, state) {
   const H = 384;
   ctx.clearRect(0, 0, W, H);
 
-  // Translucent collimator green glass border
-  ctx.fillStyle = 'rgba(72, 224, 155, 0.05)';
+  // Translucent collimator green glass tint with subtle dark edge contrast
+  ctx.fillStyle = 'rgba(14, 34, 28, 0.16)';
   ctx.fillRect(10, 10, W - 20, H - 20);
-  ctx.strokeStyle = 'rgba(110, 245, 180, 0.35)';
+  ctx.strokeStyle = 'rgba(116, 255, 190, 0.45)';
   ctx.lineWidth = 2;
   ctx.strokeRect(10, 10, W - 20, H - 20);
+
+  ctx.shadowColor = 'rgba(0, 18, 12, 0.9)';
+  ctx.shadowBlur = 4;
 
   const cx = W / 2;
   const cy = H / 2;

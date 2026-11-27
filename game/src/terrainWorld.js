@@ -106,48 +106,54 @@ export function sampleTerrainHeight(x, z) {
   h += gauss2(x, z, 225, -40, 210, 310, 22);
   h += gauss2(x, z, -188, -365, 115, 115, 42); // Lighthouse rocky headland
 
-  // 2. Dramatic Sharp Sculpted Alpine Peaks flanking the northern fjord vista
+  // 2. Dramatic Sharp Sculpted Faceted Alpine Peaks flanking the northern fjord vista
   const hornPeak = (cx, cz, rx, rz, hPeak) => {
     const d = Math.hypot((x - cx) / rx, (z - cz) / rz);
-    if (d > 2.2) return 0;
+    if (d > 2.3) return 0;
     const ridgeAng = Math.atan2(z - cz, x - cx);
-    const facet = 1 + 0.14 * Math.cos(ridgeAng * 3.0 + cx * 0.01);
-    return hPeak * Math.exp(-Math.pow(d * facet, 1.42));
+    const facet = 1 + 0.17 * Math.cos(ridgeAng * 3.0 + cx * 0.01) + 0.07 * Math.sin(ridgeAng * 5.0 - cz * 0.008);
+    return hPeak * Math.exp(-Math.pow(d * facet, 1.32));
   };
-  h += hornPeak(-500, -1060, 340, 330, 415); // West Glacier Horn (sharp alpine peak)
-  h += hornPeak(410, -1140, 310, 300, 355);  // East Fjord Spire
-  h += hornPeak(-110, -1620, 520, 360, 420); // Far Alpine Wall
-  h += hornPeak(1100, -520, 340, 400, 275);  // East Timber Peak
+  h += hornPeak(-500, -1040, 345, 330, 445); // West Glacier Horn (sharp faceted alpine peak)
+  h += hornPeak(410, -1120, 315, 305, 385);  // East Fjord Spire
+  h += hornPeak(-110, -1620, 540, 360, 455); // Far Alpine Wall
+  h += hornPeak(1100, -520, 340, 400, 290);  // East Timber Peak
+  h += hornPeak(-820, -1420, 360, 310, 360); // Northwest Glacier Tooth
 
   // 3. Bridge Headlands flanking z = -740 strait
-  h += gauss2(x, z, -360, -740, 190, 180, 130);
-  h += gauss2(x, z, 360, -740, 200, 190, 140);
+  h += gauss2(x, z, -360, -740, 190, 180, 136);
+  h += gauss2(x, z, 360, -740, 200, 190, 146);
 
   // 4. Skerry Outpost Island (NE) & Ridge Timber Plateau (E)
   h += gauss2(x, z, 820, -1120, 250, 330, 40);
   h += gauss2(x, z, 960, 340, 310, 390, 106);
 
-  // 5. Western Red-Granite & Glacier Canyon Massif (x around -940, z from +520 to -1080)
-  const canyonWallW = gauss2(x, z, -1270, -240, 290, 880, 310);
-  const canyonWallE = gauss2(x, z, -640, -220, 250, 820, 255);
-  const canyonShelf = gauss2(x, z, -940, -240, 460, 920, 54);
+  // 5. Western Red-Granite & Glacier Canyon Massif (x around -940, z from +520 to -1450)
+  const canyonWallW = gauss2(x, z, -1260, -340, 290, 1060, 335);
+  const canyonWallE = gauss2(x, z, -640, -320, 250, 1000, 280);
+  const canyonShelf = gauss2(x, z, -940, -340, 460, 1100, 56);
   h += canyonWallW + canyonWallE + canyonShelf;
 
-  // Carve winding river gorge down the canyon center + flat drop-camp benches
+  // Flatten the 3 canyon survey camp benches FIRST so the winding river carves cleanly past them without ever damming!
+  for (const [cx, cz] of [[-928, 120], [-958, -260], [-905, -690]]) {
+    const cd = Math.hypot(x - cx, z - cz);
+    if (cd < 44) {
+      const f = 1 - smoothstep(18, 44, cd);
+      h = h * (1 - f) + 19.8 * f;
+    }
+  }
+
+  // Carve winding turquoise river gorge down the canyon center (ALWAYS deeper than camp benches so river never cuts off!)
   const riverCenterX = -940 + Math.sin(z * 0.0042) * 75;
   const distRiver = Math.abs(x - riverCenterX);
-  const inCanyonZ = smoothstep(660, 420, z) * smoothstep(-1150, -860, z);
+  const inCanyonZ = smoothstep(660, 420, z) * smoothstep(-1520, -1180, z);
   if (inCanyonZ > 0.001) {
-    const carve = (1 - smoothstep(55, 225, distRiver)) * inCanyonZ;
-    const riverBed = 18 + (1 - smoothstep(0, 32, distRiver)) * -10;
-    h = h * (1 - carve * 0.9) + riverBed * (carve * 0.9);
-  }
-  // Flatten the 3 canyon survey camp benches cleanly beside the turquoise river
-  for (const [cx, cz] of [[-928, 120], [-975, -260], [-905, -690]]) {
-    const cd = Math.hypot(x - cx, z - cz);
-    if (cd < 62) {
-      const f = 1 - smoothstep(26, 62, cd);
-      h = h * (1 - f) + 19.5 * f;
+    const carve = (1 - smoothstep(44, 225, distRiver)) * inCanyonZ;
+    const riverBed = 17.5 + (1 - smoothstep(0, 34, distRiver)) * -11.5;
+    h = h * (1 - carve * 0.94) + riverBed * (carve * 0.94);
+    if (distRiver < 24) {
+      const ch = (1 - smoothstep(14, 24, distRiver)) * inCanyonZ;
+      h = h * (1 - ch) + 11.2 * ch;
     }
   }
 
@@ -205,7 +211,7 @@ export function getNearestRunway(x, z) {
 
 export function buildFjordArchipelago(scene) {
   const size = 4600;
-  const segs = 230;
+  const segs = 280;
   const geo = new THREE.PlaneGeometry(size, size, segs, segs);
   geo.rotateX(-Math.PI / 2);
 
@@ -322,10 +328,11 @@ export function buildFjordArchipelago(scene) {
          // Triplanar-style irregular fractured cliff rock (no periodic sine stripes!)
          vec2 cliffUv = vec2((vTerrainWorldPos.x + vTerrainWorldPos.z) * 0.022, vTerrainWorldPos.y * 0.075);
          float rockCrag = tFbm(cliffUv + vec2(fbmFlat * 1.4, 0.0));
-         float rockSharp = 1.0 - abs(tNoise(cliffUv * 2.3) * 2.0 - 1.0);
-         float cliffShade = mix(0.62, 1.24, rockCrag * 0.68 + rockSharp * 0.32);
-         float meadowShade = mix(0.78, 1.18, fbmFlat * 0.65 + fbmFine * 0.35);
-         diffuseColor.rgb *= mix(meadowShade, cliffShade, smoothstep(0.16, 0.44, slopeAmt));
+         float rockSharp = 1.0 - abs(tNoise(cliffUv * 2.6) * 2.0 - 1.0);
+         float strata = 0.88 + 0.24 * tNoise(vec2(vTerrainWorldPos.y * 0.095, fbmFlat * 2.2));
+         float cliffShade = mix(0.54, 1.32, rockCrag * 0.62 + rockSharp * 0.38) * strata;
+         float meadowShade = mix(0.76, 1.18, fbmFlat * 0.65 + fbmFine * 0.35);
+         diffuseColor.rgb *= mix(meadowShade, cliffShade, smoothstep(0.14, 0.42, slopeAmt));
          // Natural weathered rock crevices & crisp high-altitude summit snowcaps (exposes dramatic granite ridges!)
          float snowLine = vTerrainWorldPos.y + (fbmFlat - 0.5) * 62.0 - slopeAmt * 84.0;
          float snowMask = smoothstep(235.0, 285.0, snowLine);
@@ -336,11 +343,11 @@ export function buildFjordArchipelago(scene) {
         `#include <normal_fragment_maps>
          {
            float sAmt = 1.0 - clamp(vTerrainWorldNorm.y, 0.0, 1.0);
-           vec2 pBase = mix(vTerrainWorldPos.xz * 0.09, vec2((vTerrainWorldPos.x + vTerrainWorldPos.z) * 0.045, vTerrainWorldPos.y * 0.11), smoothstep(0.18, 0.5, sAmt));
+           vec2 pBase = mix(vTerrainWorldPos.xz * 0.09, vec2((vTerrainWorldPos.x + vTerrainWorldPos.z) * 0.048, vTerrainWorldPos.y * 0.12), smoothstep(0.16, 0.48, sAmt));
            float h0 = tFbm(pBase);
-           float hx = tFbm(pBase + vec2(0.18, 0.0)) - h0;
-           float hy = tFbm(pBase + vec2(0.0, 0.18)) - h0;
-           float bumpStr = mix(0.55, 2.35, smoothstep(0.15, 0.55, sAmt));
+           float hx = tFbm(pBase + vec2(0.16, 0.0)) - h0;
+           float hy = tFbm(pBase + vec2(0.0, 0.16)) - h0;
+           float bumpStr = mix(0.7, 3.45, smoothstep(0.14, 0.5, sAmt));
            normal = normalize(normal + vec3(hx * bumpStr, hy * bumpStr, 0.0));
          }`
       );
@@ -351,9 +358,9 @@ export function buildFjordArchipelago(scene) {
   mesh.castShadow = true;
   scene.add(mesh);
 
-  // Winding shaded turquoise glacier meltwater river extending continuously through the canyon gorge
+  // Winding shaded turquoise glacier meltwater river extending continuously deep into the canyon vista
   const riverPts = [];
-  for (let z = 540; z >= -1040; z -= 25) {
+  for (let z = 540; z >= -1460; z -= 25) {
     const rx = -940 + Math.sin(z * 0.0042) * 75;
     riverPts.push(new THREE.Vector3(rx, 17.8, z));
   }
@@ -499,23 +506,23 @@ export function buildOceanSurface(scene) {
         float fresnel = pow(1.0 - NdotV, 3.2);
         fresnel = clamp(0.12 + fresnel * 0.72, 0.0, 0.88);
 
-        float shallowMix = 1.0 - smoothstep(0.5, 18.0, vDepth);
+        float shallowMix = 1.0 - smoothstep(0.5, 28.0, vDepth);
         vec3 waterBody = mix(uDeepColor, uShallowColor, shallowMix);
 
         vec3 R = reflect(-V, N);
         vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, clamp(R.y * 1.5, 0.0, 1.0));
-        vec3 col = mix(waterBody, skyRefl, fresnel);
+        vec3 col = mix(waterBody, skyRefl, fresnel * 0.72);
 
-        // Organic golden sun shimmer across fjord ripples
+        // Silky, natural golden fjord ripple highlights (never a harsh blown-out glare patch!)
         vec3 H = normalize(uSunDir + V);
-        float specBroad = pow(max(dot(N, H), 0.0), 42.0) * 0.34;
-        float specSharp = pow(max(dot(N, H), 0.0), 220.0) * 1.25;
+        float specBroad = pow(max(dot(N, H), 0.0), 64.0) * 0.12;
+        float specSharp = pow(max(dot(N, H), 0.0), 260.0) * 0.42;
         col += uSunColor * (specBroad + specSharp);
 
-        // Soft coastal surf foam band
+        // Crisp coastal surf foam band
         float foamWave = sin(vDepth * 2.2 - uTime * 2.4 + hc * 1.8) * 0.5 + 0.5;
-        float shoreFoam = (1.0 - smoothstep(0.0, 2.6, vDepth)) * (0.42 + 0.52 * foamWave);
-        col = mix(col, vec3(0.92, 0.96, 0.98), clamp(shoreFoam, 0.0, 0.78));
+        float shoreFoam = (1.0 - smoothstep(0.0, 3.4, vDepth)) * (0.48 + 0.5 * foamWave);
+        col = mix(col, vec3(0.94, 0.98, 0.99), clamp(shoreFoam, 0.0, 0.84));
 
         // Exponential aerial fog matching the atmospheric sky
         float dist = length(cameraPosition - vWorldPos);
@@ -607,17 +614,17 @@ export function buildAirfieldsAndLandmarks(scene) {
   let windsockMesh = null;
   let towerBeacon = null;
 
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xebe6da, roughness: 0.72 });
-  const slateMat = new THREE.MeshStandardMaterial({ color: 0x303b45, roughness: 0.65, metalness: 0.25 });
-  const redTimberMat = new THREE.MeshStandardMaterial({ color: 0xa63928, roughness: 0.78 });
-  const ochreTimberMat = new THREE.MeshStandardMaterial({ color: 0xc98a36, roughness: 0.78 });
-  const spruceWoodMat = new THREE.MeshStandardMaterial({ color: 0x2a5448, roughness: 0.78 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf4efe4, roughness: 0.65 });
+  const slateMat = new THREE.MeshStandardMaterial({ color: 0x384654, roughness: 0.58, metalness: 0.3 });
+  const redTimberMat = new THREE.MeshStandardMaterial({ color: 0xc23e2a, roughness: 0.72 });
+  const ochreTimberMat = new THREE.MeshStandardMaterial({ color: 0xd99636, roughness: 0.72 });
+  const spruceWoodMat = new THREE.MeshStandardMaterial({ color: 0x2a6658, roughness: 0.72 });
   const glassMat = new THREE.MeshStandardMaterial({
-    color: 0x99cbe0,
-    emissive: 0x2c4b5c,
-    emissiveIntensity: 0.45,
-    roughness: 0.18,
-    metalness: 0.6,
+    color: 0xb5e2f5,
+    emissive: 0x4b87a8,
+    emissiveIntensity: 0.75,
+    roughness: 0.14,
+    metalness: 0.65,
   });
   const warmWindowMat = new THREE.MeshStandardMaterial({
     color: 0xffd58a,
@@ -648,7 +655,7 @@ export function buildAirfieldsAndLandmarks(scene) {
     scene.add(apron);
 
     // Runway edge lights & green threshold lights
-    const edgeGeo = new THREE.SphereGeometry(0.65, 8, 6);
+    const edgeGeo = new THREE.SphereGeometry(0.38, 8, 6);
     const whiteBulb = new THREE.MeshBasicMaterial({ color: 0xffecc2 });
     const greenBulb = new THREE.MeshBasicMaterial({ color: 0x45f59c });
     const redBulb = new THREE.MeshBasicMaterial({ color: 0xff4b3a });
@@ -657,7 +664,7 @@ export function buildAirfieldsAndLandmarks(scene) {
     for (let zOff = -halfL + 10; zOff <= halfL - 10; zOff += 34) {
       for (const side of [-1, 1]) {
         const bulb = new THREE.Mesh(edgeGeo, Math.abs(zOff) > halfL - 35 ? (zOff > 0 ? greenBulb : redBulb) : whiteBulb);
-        bulb.position.set(rwy.x + side * (rwy.width * 0.5 + 2.4), rwy.y + 0.85, rwy.z + zOff);
+        bulb.position.set(rwy.x + side * (rwy.width * 0.5 + 2.4), rwy.y + 0.42, rwy.z + zOff);
         scene.add(bulb);
       }
     }
@@ -779,6 +786,23 @@ export function buildAirfieldsAndLandmarks(scene) {
       fuelBand.position.set(rwy.x + 56, rwy.y + 2.6, 86);
       scene.add(fuelBand);
 
+      // Parked static bush floatplane on Valvik apron beside Hangar 1 for living airfield scale
+      const parked = new THREE.Group();
+      parked.position.set(rwy.x + 41, rwy.y + 1.4, -18);
+      parked.rotation.y = -1.95;
+      const pFuse = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.35, 8.2), ochreTimberMat);
+      parked.add(pFuse);
+      const pWing = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.28, 1.8), whiteMat);
+      pWing.position.set(0, 0.88, -0.4);
+      parked.add(pWing);
+      const pTail = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.2, 1.0), redTimberMat);
+      pTail.position.set(0, 0.6, 3.6);
+      parked.add(pTail);
+      const pFin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.8, 1.4), redTimberMat);
+      pFin.position.set(0, 1.4, 3.6);
+      parked.add(pFin);
+      scene.add(parked);
+
       // Animated Windsock Pole
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 10, 8), whiteMat);
       pole.position.set(rwy.x - 32, rwy.y + 5, rwy.z + 110);
@@ -886,25 +910,32 @@ export function buildAirfieldsAndLandmarks(scene) {
     }
   }
 
-  // 4. Nordic Harbor Cottages & Piers along Valvik Bay
+  // 4. Nordic Harbor Cottages, Piers, Fishing Trawlers & Sailboats along Valvik Bay
   {
-    const cottageMats = [redTimberMat, ochreTimberMat, whiteMat, spruceWoodMat];
+    const cobaltTimberMat = new THREE.MeshStandardMaterial({ color: 0x2a567d, roughness: 0.7 });
+    const cottageMats = [redTimberMat, ochreTimberMat, whiteMat, spruceWoodMat, cobaltTimberMat];
+    const roofMats = [slateMat, redTimberMat, slateMat];
     const houseSpots = [
       [148, 140], [176, 115], [160, 82], [198, 92], [152, -110], [186, -134],
       [212, -98], [134, -155], [168, -182], [220, 48], [242, 16], [195, -45],
+      [142, 178], [174, 162], [206, 144], [234, 118], [122, 205], [156, 214],
+      [126, -198], [162, -225], [202, -168], [236, -132], [252, -62], [260, -18],
       [-132, 165], [-162, 130], [-146, 95], [-128, -95], [-164, -120], [-186, -72],
+      [-118, 202], [-150, 192], [-184, 158], [-196, 112], [-178, -22], [-142, -156],
     ];
     houseSpots.forEach(([hx, hz], idx) => {
       const hy = sampleTerrainHeight(hx, hz);
-      if (hy < 2.2) return;
+      if (hy < 2.4) return;
       const g = new THREE.Group();
-      g.position.set(hx, hy, hz);
+      const s = 0.85 + (idx % 3) * 0.16;
+      g.position.set(hx, hy - 0.5, hz);
       g.rotation.y = (idx * 0.72) % (Math.PI * 2);
+      g.scale.setScalar(s);
       const body = new THREE.Mesh(new THREE.BoxGeometry(11, 6.5, 9), cottageMats[idx % cottageMats.length]);
       body.position.y = 3.25;
       body.castShadow = true;
       g.add(body);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(8.6, 4.4, 4), slateMat);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(8.6, 4.4, 4), roofMats[idx % roofMats.length]);
       roof.position.y = 8.6;
       roof.rotation.y = Math.PI / 4;
       roof.castShadow = true;
@@ -915,26 +946,59 @@ export function buildAirfieldsAndLandmarks(scene) {
       scene.add(g);
     });
 
-    // Grounded eastern harbor quay, timber boathouse, and coastal trawler in Valvik Bay
-    const boat = new THREE.Group();
-    boat.position.set(175, 1.0, 245);
-    boat.rotation.y = 0.62;
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.0, 18), redTimberMat);
-    boat.add(hull);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(4.8, 3.8, 6.4), whiteMat);
-    cabin.position.set(0, 3.0, -2.5);
-    boat.add(cabin);
-    scene.add(boat);
+    // Grounded coastal timber docks, harbor trawlers & white fjord sailboats along Valvik Bay
+    const timberDockMat = new THREE.MeshStandardMaterial({ color: 0x7a5b3e, roughness: 0.88 });
+    for (const [dx, dz, rot] of [[155, 250, 0.2], [225, 210, -0.15], [-138, 245, -0.25]]) {
+      const dock = new THREE.Mesh(new THREE.BoxGeometry(7.5, 2.2, 46), timberDockMat);
+      dock.position.set(dx, 1.3, dz);
+      dock.rotation.y = rot;
+      scene.add(dock);
+    }
+    for (const [bx, bz, brot] of [[176, 268, 0.55], [244, 224, -0.4], [-42, -540, 1.2], [-152, 272, 0.35]]) {
+      const boat = new THREE.Group();
+      boat.position.set(bx, 1.0, bz);
+      boat.rotation.y = brot;
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.0, 18), redTimberMat);
+      boat.add(hull);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(4.8, 3.8, 6.4), whiteMat);
+      cabin.position.set(0, 3.0, -2.5);
+      boat.add(cabin);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 8, 6), whiteMat);
+      mast.position.set(0, 6.8, 1.5);
+      boat.add(mast);
+      scene.add(boat);
+    }
+    // Crisp white Nordic fjord sailboats gliding in Valvik Bay
+    const sailMat = new THREE.MeshStandardMaterial({ color: 0xfaf7f0, side: THREE.DoubleSide, roughness: 0.65 });
+    for (const [sx, sz, srot] of [[84, 340, 0.4], [-96, 365, -0.5], [110, -490, 0.9]]) {
+      const sb = new THREE.Group();
+      sb.position.set(sx, 0.9, sz);
+      sb.rotation.y = srot;
+      const sHull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 11.5), whiteMat);
+      sb.add(sHull);
+      const sMast = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 13, 6), slateMat);
+      sMast.position.y = 6.8;
+      sb.add(sMast);
+      const sailGeo = new THREE.ConeGeometry(4.2, 10.8, 3);
+      sailGeo.scale(0.12, 1, 1);
+      const sail = new THREE.Mesh(sailGeo, sailMat);
+      sail.position.set(0, 7.2, 1.8);
+      sb.add(sail);
+      scene.add(sb);
+    }
   }
 
-  // 5. Dense Instanced Multi-Tiered Nordic Spruce Forests + Canyon Granite Boulders
+  // 5. Dense Instanced Multi-Tiered Nordic Spruce Forests (Zero Floating Cliff Trees!) + Canyon Granite Boulders
   {
     const treePositions = [];
-    for (let i = 0; i < 2500; i++) {
-      const tx = (hash2(i * 1.37, 9.1) - 0.5) * 3200;
-      const tz = (hash2(4.7, i * 2.19) - 0.5) * 3200;
+    for (let i = 0; i < 4200; i++) {
+      const tx = (hash2(i * 1.37, 9.1) - 0.5) * 3300;
+      const tz = (hash2(4.7, i * 2.19) - 0.5) * 3300;
       const ty = sampleTerrainHeight(tx, tz);
-      if (ty < 4.5 || ty > 134) continue;
+      if (ty < 4.8 || ty > 128) continue;
+
+      // Never place trees on steep western canyon cliff walls (keep canyon valley floor clean!)
+      if (tx < -560 && ty > 26) continue;
 
       // Keep clear of all runway safety boxes & aprons
       let clear = true;
@@ -946,20 +1010,25 @@ export function buildAirfieldsAndLandmarks(scene) {
       }
       if (!clear) continue;
 
-      const hx = sampleTerrainHeight(tx + 8, tz);
-      const hz = sampleTerrainHeight(tx, tz + 8);
-      if (Math.abs(hx - ty) > 7.2 || Math.abs(hz - ty) > 7.2) continue;
-      treePositions.push({ x: tx, y: ty, z: tz, s: 0.72 + hash2(i, i * 0.5) * 0.9 });
-      if (treePositions.length >= 1050) break;
+      // Strict 4-way ground slope filter so zero trees ever float on cliffs or ridges
+      const hpx = sampleTerrainHeight(tx + 9, tz);
+      const hmx = sampleTerrainHeight(tx - 9, tz);
+      const hpz = sampleTerrainHeight(tx, tz + 9);
+      const hmz = sampleTerrainHeight(tx, tz - 9);
+      const maxDiff = Math.max(Math.abs(hpx - ty), Math.abs(hmx - ty), Math.abs(hpz - ty), Math.abs(hmz - ty));
+      if (maxDiff > 3.5) continue;
+
+      treePositions.push({ x: tx, y: ty, z: tz, s: 0.72 + hash2(i, i * 0.5) * 0.95 });
+      if (treePositions.length >= 1550) break;
     }
 
-    const trunkGeo = new THREE.CylinderGeometry(0.55, 0.9, 5.5, 5);
-    const lowerGeo = new THREE.ConeGeometry(4.8, 10.5, 6);
-    const upperGeo = new THREE.ConeGeometry(3.3, 8.8, 6);
+    const trunkGeo = new THREE.CylinderGeometry(0.55, 0.95, 6.2, 5);
+    const lowerGeo = new THREE.ConeGeometry(4.9, 10.8, 6);
+    const upperGeo = new THREE.ConeGeometry(3.4, 9.0, 6);
 
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b3828, roughness: 0.95 });
-    const pineMat1 = new THREE.MeshStandardMaterial({ color: 0x1e4d39, roughness: 0.9 });
-    const pineMat2 = new THREE.MeshStandardMaterial({ color: 0x2b6349, roughness: 0.88 });
+    const pineMat1 = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+    const pineMat2 = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 });
 
     const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treePositions.length);
     const lowers = new THREE.InstancedMesh(lowerGeo, pineMat1, treePositions.length);
@@ -967,42 +1036,52 @@ export function buildAirfieldsAndLandmarks(scene) {
     lowers.castShadow = true;
     uppers.castShadow = true;
 
+    const paletteLow = [new THREE.Color(0x1a4635), new THREE.Color(0x22543d), new THREE.Color(0x285f42)];
+    const paletteTop = [new THREE.Color(0x265e46), new THREE.Color(0x316d4c), new THREE.Color(0x3b7a53)];
+
     const dummy = new THREE.Object3D();
     treePositions.forEach((t, idx) => {
-      dummy.position.set(t.x, t.y + 2.6 * t.s, t.z);
+      // Plant trunk root cleanly into terrain slope
+      dummy.position.set(t.x, t.y + 1.9 * t.s, t.z);
       dummy.scale.setScalar(t.s);
       dummy.rotation.y = idx * 1.1;
       dummy.updateMatrix();
       trunks.setMatrixAt(idx, dummy.matrix);
 
-      dummy.position.set(t.x, t.y + 8.6 * t.s, t.z);
+      dummy.position.set(t.x, t.y + 8.0 * t.s, t.z);
       dummy.updateMatrix();
       lowers.setMatrixAt(idx, dummy.matrix);
+      lowers.setColorAt(idx, paletteLow[idx % paletteLow.length]);
 
-      dummy.position.set(t.x, t.y + 14.2 * t.s, t.z);
+      dummy.position.set(t.x, t.y + 13.6 * t.s, t.z);
       dummy.updateMatrix();
       uppers.setMatrixAt(idx, dummy.matrix);
+      uppers.setColorAt(idx, paletteTop[idx % paletteTop.length]);
     });
+    lowers.instanceColor.needsUpdate = true;
+    uppers.instanceColor.needsUpdate = true;
     scene.add(trunks, lowers, uppers);
 
-    // Instanced Canyon & Coastal Red-Granite Boulders for rich ground-scale detail
+    // Instanced Canyon Riverbank Red-Granite Boulders (strictly seated on flat valley floor — zero floating cliff rocks!)
     const boulders = [];
-    for (let b = 0; b < 95; b++) {
-      const bx = -1120 + hash2(b * 3.1, 8.7) * 360;
+    for (let b = 0; b < 140; b++) {
+      const bx = -1080 + hash2(b * 3.1, 8.7) * 280;
       const bz = -780 + hash2(2.4, b * 4.3) * 1160;
       const by = sampleTerrainHeight(bx, bz);
-      if (by < 16 || by > 85) continue;
-      if (Math.hypot(bx + 975, bz + 260) < 38) continue;
-      boulders.push({ x: bx, y: by, z: bz, s: 2.2 + hash2(b, 1.9) * 5.2 });
+      if (by < 18.2 || by > 25.5) continue;
+      if (Math.hypot(bx + 975, bz + 260) < 42) continue;
+      const bSlope = Math.max(Math.abs(sampleTerrainHeight(bx + 6, bz) - by), Math.abs(sampleTerrainHeight(bx, bz + 6) - by));
+      if (bSlope > 2.2) continue;
+      boulders.push({ x: bx, y: by, z: bz, s: 1.8 + hash2(b, 1.9) * 3.4 });
     }
     const rockGeo = new THREE.DodecahedronGeometry(1, 0);
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x8f553b, roughness: 0.94, flatShading: true });
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x9c6042, roughness: 0.94, flatShading: true });
     const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, boulders.length);
     rockInst.castShadow = true;
     rockInst.receiveShadow = true;
     boulders.forEach((r, idx) => {
-      dummy.position.set(r.x, r.y + r.s * 0.45, r.z);
-      dummy.scale.set(r.s * 1.3, r.s * 0.8, r.s);
+      dummy.position.set(r.x, r.y + r.s * 0.12, r.z);
+      dummy.scale.set(r.s * 1.35, r.s * 0.72, r.s);
       dummy.rotation.set(idx * 0.4, idx * 1.3, idx * 0.2);
       dummy.updateMatrix();
       rockInst.setMatrixAt(idx, dummy.matrix);

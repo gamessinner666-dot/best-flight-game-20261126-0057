@@ -21,21 +21,21 @@ const PALETTES = {
     rain: false,
   },
   dawn: {
-    zenith: 0x304c7d,
-    midSky: 0x9c7b96,
-    horizon: 0xf8b982,
-    sunColor: 0xffce94,
-    sunDir: [0.58, 0.42, -0.7],
-    sunIntensity: 2.85,
-    hemiSky: 0xe6c4cf,
-    hemiGround: 0x735244,
-    hemiIntensity: 1.42,
-    fogColor: 0xe0b99e,
-    fogDensity: 0.00021,
-    cloudTop: 0xffebd6,
-    cloudBottom: 0xb59aa8,
-    deepWater: 0x164463,
-    shallowWater: 0x358c99,
+    zenith: 0x3b6fa3,
+    midSky: 0x99b7d4,
+    horizon: 0xfad09e,
+    sunColor: 0xffd79e,
+    sunDir: [0.58, 0.44, -0.68],
+    sunIntensity: 2.95,
+    hemiSky: 0xdce7f5,
+    hemiGround: 0x875f48,
+    hemiIntensity: 1.48,
+    fogColor: 0xebd0b5,
+    fogDensity: 0.00018,
+    cloudTop: 0xfff3e0,
+    cloudBottom: 0xc2b8c7,
+    deepWater: 0x185575,
+    shallowWater: 0x32a0ad,
     rain: false,
   },
   squall: {
@@ -142,21 +142,56 @@ export function createAtmosphericSky(scene) {
         uniform vec3 uSunColor;
         varying vec3 vDir;
 
+        float sHash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+        float sNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(sHash(i), sHash(i + vec2(1.0, 0.0)), f.x),
+                     mix(sHash(i + vec2(0.0, 1.0)), sHash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        float sFbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * sNoise(p);
+            p *= 2.08;
+            a *= 0.5;
+          }
+          return v;
+        }
+
         void main() {
           vec3 d = normalize(vDir);
           float h = clamp(d.y, 0.0, 1.0);
           vec3 col = mix(uHorizon, uMidSky, smoothstep(0.0, 0.24, h));
           col = mix(col, uZenith, smoothstep(0.2, 0.85, h));
 
-          // Mie atmospheric sun glow + crisp solar disc
+          // Mie atmospheric sun glow + soft solar disc (gentle, zero blown-out washout)
           float sunCos = max(dot(d, normalize(uSunDir)), 0.0);
-          col += uSunColor * pow(sunCos, 9.0) * 0.34;
-          col += uSunColor * pow(sunCos, 96.0) * 0.65;
-          col += vec3(1.0, 0.98, 0.92) * smoothstep(0.9985, 0.9996, sunCos) * 1.4;
+          col += uSunColor * pow(sunCos, 10.0) * 0.26;
+          col += uSunColor * pow(sunCos, 96.0) * 0.42;
+          col += vec3(1.0, 0.98, 0.92) * smoothstep(0.9988, 0.9997, sunCos) * 1.1;
+
+          // Painterly wispy layered cirrus & cumulus cloud bands projected onto sky dome
+          if (d.y > 0.02) {
+            vec2 cUv = d.xz / (d.y + 0.16);
+            float n1 = sFbm(cUv * vec2(0.55, 1.35) + vec2(1.4, -0.7));
+            float n2 = sFbm(cUv * vec2(1.3, 2.6) - vec2(0.8, 2.1));
+            float cloud = smoothstep(0.47, 0.78, n1 * 0.72 + n2 * 0.28);
+            float elevFade = smoothstep(0.02, 0.14, d.y) * (1.0 - smoothstep(0.52, 0.88, d.y));
+            float cMask = cloud * elevFade * 0.78;
+            vec3 cLit = mix(vec3(0.96, 0.97, 1.0), uSunColor * 1.08, pow(sunCos, 3.0) * 0.55 + 0.15);
+            vec3 cShade = mix(uMidSky * 0.92, uHorizon, 0.45);
+            vec3 cloudCol = mix(cShade, cLit, smoothstep(0.35, 0.75, n1));
+            col = mix(col, cloudCol, cMask);
+          }
 
           // Subtle horizon atmospheric band
           float band = exp(-abs(d.y) * 14.0);
-          col = mix(col, uHorizon * 1.08, band * 0.32);
+          col = mix(col, uHorizon * 1.06, band * 0.28);
 
           gl_FragColor = vec4(col, 1.0);
         }
@@ -185,8 +220,11 @@ export function createAtmosphericSky(scene) {
 
   scene.fog = new THREE.FogExp2(PALETTES.golden.fogColor, PALETTES.golden.fogDensity);
 
-  // Layered volumetric-style clouds
-  const cloudGroup = buildCloudDeck(scene);
+  // Procedural wispy sky dome carries the horizon clouds cleanly (no blobby 3D spheres!)
+  const cloudGroup = {
+    setColors() {},
+    update() {},
+  };
 
   // 3D Rain streaks for storm squalls
   const rainCount = 720;

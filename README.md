@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-flight-game-20261126-0057/gamessinner666-dot/best-flight-game-20261126-0057/rank.svg)](https://make.fun/bounty/best-flight-game-20261126-0057/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
 [![reward](https://make.fun/badge/best-flight-game-20261126-0057/gamessinner666-dot/best-flight-game-20261126-0057/reward.svg)](https://make.fun/bounty/best-flight-game-20261126-0057?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
 
-**Valvik Airmail** is an original offline 3D Nordic fjord bush-flight and rescue simulator built for desktop browsers with WebGL2/Three.js, custom GLSL atmospheric sky and Fresnel fjord ocean shaders, three hand-built flyable airframes, a fully lit 3D analog-and-MFD cockpit, aerodynamic stall/flap/crosswind physics, fuel/CHT/damage sortie decisions, and six distinct missions.
+**Valvik Airmail** is an original offline 3D Nordic fjord bush-flight and rescue simulator built for desktop browsers with WebGL2/Three.js, custom GLSL atmospheric sky and Fresnel fjord ocean shaders, three hand-built flyable airframes (headlined by the twin-turboprop **V-48 Cormorant** amphibious courier), a fully lit 3D analog-and-MFD cockpit, aerodynamic stall/flap/crosswind physics, fuel/CHT/damage sortie decisions, and six distinct missions.
 
 ## Run it
 

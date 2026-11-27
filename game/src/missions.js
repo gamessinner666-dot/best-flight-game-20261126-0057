@@ -14,9 +14,9 @@ export const MISSIONS = [
     fuelStart: 88,
     desc: 'Thread 6 coastal fjord rings and grease a centerline landing on Valvik RWY 36.',
     goalType: 'rings-land',
-    defaultAirframe: 'shearwater',
+    defaultAirframe: 'cormorant',
     targetRunwayId: 'valvik',
-    spawn: { x: 26, y: 112, z: 980, headingDeg: 356, speedKt: 92, throttle: 0.72, gearDown: false, flaps: 0 },
+    spawn: { x: 26, y: 112, z: 980, headingDeg: 356, speedKt: 126, throttle: 0.76, gearDown: false, flaps: 0 },
     rings: [
       { x: 18, y: 98, z: 760 },
       { x: -95, y: 92, z: 460 },
@@ -25,25 +25,25 @@ export const MISSIONS = [
       { x: 110, y: 118, z: -180 },
       { x: 0, y: 46, z: 390 }, // Final approach gate lining up RWY 36!
     ],
-    radioOpening: 'VALVIK TWR 118.6 · Shearwater 40, thread 6 coastal gates and report final RWY 36.',
+    radioOpening: 'VALVIK TWR 118.6 · Cormorant 48, twin turbines nominal — thread 6 coastal gates and report final RWY 36.',
   },
   {
     id: 'glacier-drop',
     number: '02',
-    title: 'GLACIER RIDGE DROP',
-    tag: 'DAWN',
+    title: 'GRANITE GORGE DROP',
+    tag: 'CANYON',
     weather: 'dawn',
     windKt: 13,
     windDirDeg: 295,
     fuelStart: 78,
-    desc: 'Low-pass parachute supply drops [Space] onto 3 granite canyon camps, then return.',
+    desc: 'Low-pass parachute supply drops [Space] onto 3 red-granite canyon camps, then return.',
     goalType: 'supply-drop',
     defaultAirframe: 'tern',
     targetRunwayId: 'valvik',
     spawn: { x: -915, y: 122, z: 480, headingDeg: 352, speedKt: 98, throttle: 0.82, gearDown: false, flaps: 1 },
     drops: [
       { x: -928, z: 120, name: 'SOUTH GLACIER CAMP' },
-      { x: -975, z: -260, name: 'CANYON FLOOR STATION' },
+      { x: -958, z: -260, name: 'CANYON FLOOR STATION' },
       { x: -905, z: -690, name: 'NORTH RIDGE SURVEY' },
     ],
     radioOpening: 'CANYON OPS 122.4 · Tern 62, fly slow with flaps and press [SPACE] over each flare pad.',
@@ -101,9 +101,9 @@ export const MISSIONS = [
     fuelStart: 12,
     desc: 'Engine seized at 2,200 FT over the fjord peaks. Pitch for 76 KT best glide to RWY 36.',
     goalType: 'rings-land',
-    defaultAirframe: 'petrel',
+    defaultAirframe: 'cormorant',
     targetRunwayId: 'valvik',
-    spawn: { x: -120, y: 660, z: 1380, headingDeg: 6, speedKt: 82, throttle: 0, gearDown: false, flaps: 0, engineFailed: true },
+    spawn: { x: -120, y: 660, z: 1380, headingDeg: 6, speedKt: 92, throttle: 0, gearDown: false, flaps: 0, engineFailed: true },
     rings: [
       { x: -55, y: 360, z: 920 },
       { x: -12, y: 175, z: 580 },
@@ -122,7 +122,7 @@ export const MISSIONS = [
     fuelStart: 64,
     desc: 'High-speed twilight relay from Valvik Harbor past the lighthouse to Skerry Outpost.',
     goalType: 'rings-land',
-    defaultAirframe: 'petrel',
+    defaultAirframe: 'cormorant',
     targetRunwayId: 'skerry',
     spawn: { x: 0, y: 18, z: 215, headingDeg: 0, speedKt: 42, throttle: 0.86, gearDown: true, flaps: 1 },
     rings: [
@@ -212,6 +212,17 @@ function buildDropPadMesh(x, z) {
   );
   truck.position.set(20, 1.8, -8);
   g.add(truck);
+
+  // Warm glowing signal flare pot + orange local canyon bounce light
+  const flareCore = new THREE.Mesh(
+    new THREE.SphereGeometry(2.1, 10, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffb347 })
+  );
+  flareCore.position.set(6, 1.4, 6);
+  g.add(flareCore);
+  const flareLight = new THREE.PointLight(0xff8c2b, 5.5, 95);
+  flareLight.position.set(6, 7.5, 6);
+  g.add(flareLight);
 
   return { group: g, glowRing, pos: new THREE.Vector3(x, y, z) };
 }
